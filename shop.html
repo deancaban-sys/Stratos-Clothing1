@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var t;try{t=localStorage.getItem("stratosTheme")}catch(e){}if(!t)t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)})()</script>
+<title>Shop — Stratos Clothing</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page">
+  <main>
+    <div id="logoMount"></div>
+    <div class="shop-wrap" id="shop"></div>
+  </main>
+  <div id="footer"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/main.js"></script>
+<script src="js/db.js"></script>
+<script>
+(function () {
+  var S = window.Stratos, cat = new URLSearchParams(location.search).get('c');
+  if (!S.CATALOG[cat]) cat = 'hoodie';
+  var d = S.CATALOG[cat], art = { hoodie: 'hoodie', tshirt: 'tee', shorts: 'shorts' }[cat];
+  var price = d.price, variants = null;          // variants: "Color|Size" -> {id, stock} when the database is connected
+  var color = null, size = null;
+  document.title = d.plural + ' — Stratos Clothing';
+
+  // Product photos, in the same order as each product's colors:
+  // Midnight Black, Cloud White, Heather Gray, Crimson Red, Forest Green, Navy Blue
+  var PHOTOS = {
+    tshirt: ['shirtblack.png', '2.png', '3.png', '4.png', '5.png', '6.png'],
+    hoodie: ['hoodieblack.png', '8.png', '9.png', '10.png', '11.png', '12.png'],
+    shorts: ['shortsblack.png', '14.png', '15.png', '16.png', '17.png', '18.png']
+  };
+  // Same width and height as the old drawn art (T-shirt 200 x 190, hoodie 200 x 210, shorts 200 x 170).
+  // The photos have empty space around the garment, so they are zoomed to fill that box.
+  var PHOTO_BOX = { tshirt: { ratio: '200/190', zoom: 1.6 }, hoodie: { ratio: '200/210', zoom: 1.5 }, shorts: { ratio: '200/170', zoom: 1.6 } };
+  function photo(src, name) {
+    var b = PHOTO_BOX[cat];
+    return '<span style="display:block;width:100%;aspect-ratio:' + b.ratio + ';overflow:hidden">' +
+      '<img src="' + src + '" alt="' + name + ' ' + d.name + '" style="display:block;width:100%;height:100%;object-fit:cover;transform:scale(' + b.zoom + ')"></span>';
+  }
+
+  document.getElementById('logoMount').innerHTML = S.bigLogo(
+    '<nav class="subnav"><a href="index.html">HOME</a><a href="index.html#products">PRODUCTS</a><a href="sizechart.html?c=' + cat + '">SIZE CHART</a></nav>');
+
+  var html = '<div class="grid-label">STRATOS ' + d.name.toUpperCase() + ' — CHOOSE A COLOR</div><div class="swatches">';
+  d.colors.forEach(function (c, i) {
+    var pic = PHOTOS[cat] && PHOTOS[cat][i] ? photo(PHOTOS[cat][i], c[0]) : S.Art[art](c[1], c[2] || '#fff');
+    html += '<button class="swatch" data-i="' + i + '" aria-label="' + c[0] + '">' + pic + '<span class="cap">' + c[0].toUpperCase() + '</span></button>';
+  });
+  html += '</div><div class="buy-bar" id="buy"><strong id="buyName"></strong><div id="priceEl" style="color:#a79f8c;font-size:12px"></div>' +
+    '<div class="sizes" id="sizes"></div><div class="stock-note" id="stockNote" role="status"></div>' +
+    '<button class="btn btn-gold btn-sm" id="addBtn">Add to Cart</button> <a class="btn btn-outline btn-sm" href="cart.html">View Cart</a></div>';
+  document.getElementById('shop').innerHTML = html;
+
+  function peso(n) { return '₱' + Number(n).toLocaleString('en-PH'); }
+  function paintPrice() { document.getElementById('priceEl').textContent = peso(price); }
+  paintPrice();
+
+  function paintSizes() {
+    var sz = document.getElementById('sizes'); sz.innerHTML = '';
+    d.chart.forEach(function (r) {
+      var s = r[0], v = variants && variants[color + '|' + s];
+      var out = variants && (!v || v.stock <= 0);
+      var b = document.createElement('button'); b.textContent = s;
+      if (out) { b.className = 'out'; b.disabled = true; b.title = 'Out of stock'; }
+      if (size === s && !out) b.classList.add('on');
+      b.onclick = function () {
+        size = s; paintSizes();
+        var n = document.getElementById('stockNote');
+        n.textContent = v && v.stock <= 5 ? 'Only ' + v.stock + ' left' : '';
+      };
+      sz.appendChild(b);
+    });
+  }
+
+  [].forEach.call(document.querySelectorAll('.swatch'), function (el) {
+    el.onclick = function () {
+      [].forEach.call(document.querySelectorAll('.swatch'), function (x) { x.classList.remove('selected'); });
+      el.classList.add('selected'); color = d.colors[el.dataset.i][0]; size = null;
+      document.getElementById('buyName').textContent = 'Stratos ' + d.name + ' — ' + color;
+      document.getElementById('stockNote').textContent = '';
+      document.getElementById('buy').classList.add('show');
+      paintSizes();
+    };
+  });
+
+  document.getElementById('addBtn').onclick = function () {
+    if (!color || !size) { S.toast('Please choose a size first'); return; }
+    var v = variants && variants[color + '|' + size];
+    if (variants && !v) { S.toast('That size is not available'); return; }
+    var ok = S.cart.add({ key: v ? String(v.id) : cat + '|' + color + '|' + size, variant_id: v ? v.id : null,
+      slug: cat, name: d.name, color: color, size: size, price: price, max: v ? v.stock : 10 });
+    S.toast(ok ? 'Added to cart: ' + d.name + ' · ' + color + ' · ' + size : 'You have the maximum available in your cart');
+  };
+
+  // Live prices and stock from the database (falls back to the built-in catalog when not connected)
+  if (S.db && S.db.enabled) {
+    S.db.getCatalog().then(function (r) {
+      if (r.error) { S.toast(r.error); return; }
+      var p = r.data.filter(function (x) { return x.slug === cat; })[0];
+      if (!p) return;
+      price = Number(p.price); variants = {};
+      p.product_variants.forEach(function (v) { variants[v.color + '|' + v.size] = v; });
+      paintPrice(); if (color) paintSizes();
+    });
+  }
+})();
+</script>
+</body>
+</html>

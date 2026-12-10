@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var t;try{t=localStorage.getItem("stratosTheme")}catch(e){}if(!t)t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)})()</script>
+<title>Stratos Clothing — Wear the Upper Air</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .product-item{display:block;text-align:center;text-decoration:none;color:inherit}
+  .product-label{display:block;margin-bottom:10px;font-size:.7rem;font-weight:700;letter-spacing:.2em}
+  .product-box{display:block;aspect-ratio:324/341;overflow:hidden;background:#d6bc85;border:1px solid #c9a23f;border-radius:7px}
+  .product-box img{display:block;width:100%;height:100%;object-fit:contain;transform:scale(var(--zoom))}
+  /* Stratos logo image (stratoslogo.png), cropped to the artwork. Change --h to make it bigger or smaller. */
+  .big-mark.logo-img{--h:96px;display:inline-block;position:relative;overflow:hidden;
+    width:calc(var(--h) * 1.175);height:var(--h);font-size:0;line-height:0}
+  .big-mark.logo-img img{position:absolute;max-width:none;display:block;
+    width:calc(var(--h) * 2.5);height:calc(var(--h) * 3.125);
+    left:calc(var(--h) * -0.6375);top:calc(var(--h) * -1.1)}
+  @media (max-width:700px){
+    .product-grid{grid-template-columns:minmax(0,1fr);max-width:340px;margin:0 auto}
+  }
+</style>
+</head>
+<body>
+<header class="navbar" id="navbar"></header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero" id="home">
+    <div class="container">
+      <div>
+        <h1>Wear the<br><em>Upper</em><br>Air</h1>
+        <p>Premium streetwear crafted for those who move with the clouds. Elevated comfort, bold design and purpose in every stitch.</p>
+        <div class="actions">
+          <a href="#products" class="btn btn-gold">Shop the Collection</a>
+          <a href="#about" class="btn btn-outline">Learn More</a>
+        </div>
+        <div class="stats">
+          <div><strong>2,400+</strong><span>Happy Customers</span></div>
+          <div><strong>98%</strong><span>Satisfaction</span></div>
+          <div><strong>30 Day</strong><span>Free Returns</span></div>
+        </div>
+      </div>
+      <div class="hero-photo" style="min-width:0">
+        <img src="logohoodie.jpg" width="1376" height="768" alt="Two models in black Stratos hoodies showing the logo on the chest and back" style="display:block;width:100%;height:auto;aspect-ratio:583/520;object-fit:cover;object-position:58% center;border-radius:3px">
+      </div>
+      <div id="heroVisual" style="display:none" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- WHY STRATOS -->
+  <section class="section" id="about">
+    <div class="container">
+      <span class="eyebrow">Why Stratos</span>
+      <h2 class="section-title">Dressed with Purpose<em>Built to Last</em></h2>
+      <div class="cards">
+        <article class="card"><div class="icon">▣</div><h3>Curated Collections</h3>
+          <p>Every piece is chosen with intent: modern silhouettes, timeless colors and details that make a wardrobe feel complete.</p><a href="#products">Explore →</a></article>
+        <article class="card"><div class="icon">✦</div><h3>Premium Fabrics</h3>
+          <p>We use heavyweight fleece and dense cotton that stay soft, hold their shape and survive wash after wash.</p><a href="shop.html?c=hoodie">Explore →</a></article>
+        <article class="card"><div class="icon">↺</div><h3>Free Returns &amp; Styling</h3>
+          <p>Not the right fit? Return within 30 days at no cost. Our team is happy to help you style your look.</p><a href="#contact">Ask us →</a></article>
+      </div>
+      <div class="promo">
+        <div><small>Limited Time</small><strong>New members get 20% off their first order.</strong></div>
+        <a href="signin.html" class="btn btn-gold btn-sm" id="claimBtn">Claim Offer</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCTS -->
+  <section class="section" id="products">
+    <div class="container">
+      <div class="center-logo"><a href="#home" class="big-mark logo-img" aria-label="Stratos"><img src="stratoslogo.png" alt="Stratos logo"></a>
+        <nav class="subnav"><a href="#home">HOME</a><a href="sizechart.html?c=hoodie">SIZE CHART</a></nav></div>
+      <div class="product-grid">
+        <a class="product-item" href="shop.html?c=tshirt">
+          <span class="product-label">T-SHIRTS</span>
+          <span class="product-box"><img src="shirtblack.png" alt="Black Stratos T-shirt" style="--zoom:1.35"></span>
+        </a>
+        <a class="product-item" href="shop.html?c=hoodie">
+          <span class="product-label">HOODIES</span>
+          <span class="product-box"><img src="hoodieblack.png" alt="Black Stratos hoodie" style="--zoom:1.2"></span>
+        </a>
+        <a class="product-item" href="shop.html?c=shorts">
+          <span class="product-label">SHORTS</span>
+          <span class="product-box"><img src="shortsblack.png" alt="Black Stratos shorts" style="--zoom:1.35"></span>
+        </a>
+      </div>
+      <!-- kept hidden so js/home.js still finds it -->
+      <div id="tiles" style="display:none" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="section" id="contact" style="border-bottom:0">
+    <div class="container">
+      <div class="contact">
+        <span class="eyebrow">Get in Touch</span>
+        <h2>Contact <em>Us</em></h2>
+        <p class="sub">Questions about sizing, orders or styling? Send us a message and we'll get back to you.</p>
+        <form id="contactForm" novalidate>
+          <div class="row2">
+            <div class="field"><label for="fn">First Name</label><input id="fn" required></div>
+            <div class="field"><label for="ln">Last Name</label><input id="ln" required></div>
+          </div>
+          <div class="field"><label for="em">Email</label><input id="em" type="email" required></div>
+          <div class="field"><label for="msg">Message</label><textarea id="msg" required></textarea></div>
+          <button class="btn btn-gold btn-sm" type="submit">Send Message</button>
+          <p class="form-msg" id="formMsg" role="status"></p>
+        </form>
+      </div>
+      <div class="socials"><a href="#" aria-label="Instagram">◎</a><a href="#" aria-label="Facebook">f</a><a href="#" aria-label="TikTok">♪</a><a href="#" aria-label="YouTube">▶</a></div>
+    </div>
+  </section>
+</main>
+
+<div id="footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/main.js"></script>
+<script src="js/db.js"></script>
+<script src="js/home.js"></script>
+</body>
+</html>

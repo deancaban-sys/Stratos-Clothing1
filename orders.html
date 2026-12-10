@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var t;try{t=localStorage.getItem("stratosTheme")}catch(e){}if(!t)t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)})()</script>
+<title>My Orders — Stratos Clothing</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .cancel-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid rgba(201,162,63,.25)}
+  .cancel-row .left{color:var(--muted);font-size:12px}
+  .cancel-row .left b{font-variant-numeric:tabular-nums;color:inherit}
+  .cancel-note{margin-top:12px;padding-top:12px;border-top:1px solid rgba(201,162,63,.25);color:var(--muted);font-size:12px}
+
+  /* Status badges: color depends on the order status (common online-shop colors) */
+  .status.status-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--sc);color:var(--sc);background:var(--sc-bg)}
+  .status.status-pending  {--sc:#f5a623;--sc-bg:rgba(245,166,35,.14)}   /* amber / orange */
+  .status.status-paid     {--sc:#3b82f6;--sc-bg:rgba(59,130,246,.14)}   /* blue */
+  .status.status-shipped  {--sc:#8b5cf6;--sc-bg:rgba(139,92,246,.14)}   /* purple */
+  .status.status-delivered{--sc:#22c55e;--sc-bg:rgba(34,197,94,.14)}    /* green */
+  .status.status-cancelled{--sc:#ef4444;--sc-bg:rgba(239,68,68,.14)}    /* red */
+  .status.status-other    {--sc:#9ca3af;--sc-bg:rgba(156,163,175,.14)}  /* grey fallback */
+  /* darker text tones for readability on light theme */
+  [data-theme="light"] .status.status-pending  {--sc:#b45309;--sc-bg:rgba(245,166,35,.16)}
+  [data-theme="light"] .status.status-paid     {--sc:#1d4ed8;--sc-bg:rgba(59,130,246,.12)}
+  [data-theme="light"] .status.status-shipped  {--sc:#6d28d9;--sc-bg:rgba(139,92,246,.12)}
+  [data-theme="light"] .status.status-delivered{--sc:#15803d;--sc-bg:rgba(34,197,94,.14)}
+  [data-theme="light"] .status.status-cancelled{--sc:#b91c1c;--sc-bg:rgba(239,68,68,.12)}
+  [data-theme="light"] .status.status-other    {--sc:#4b5563;--sc-bg:rgba(156,163,175,.18)}
+</style>
+</head>
+<body>
+<div class="page">
+  <main>
+    <div id="logoMount"></div>
+    <div class="cart-wrap">
+      <h1>My Orders</h1>
+      <div id="list"><p class="notice">Loading…</p></div>
+    </div>
+  </main>
+  <div id="footer"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/main.js"></script>
+<script src="js/db.js"></script>
+<script>
+(async function () {
+  var S = window.Stratos, list = document.getElementById('list');
+  var WINDOW_MS = 10 * 60 * 1000;                                   // orders can only be cancelled within 10 minutes
+  var FINAL = ['cancelled', 'canceled', 'shipped', 'delivered', 'completed'];   // statuses that can never be cancelled
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function peso(n) { return '₱' + Number(n).toLocaleString('en-PH', { maximumFractionDigits: 2 }); }
+  // Maps an order status to its badge color class
+  function statusClass(s) {
+    var k = String(s || '').toLowerCase().trim();
+    if (k === 'canceled') k = 'cancelled';
+    if (k === 'completed') k = 'delivered';
+    return ['pending', 'paid', 'shipped', 'delivered', 'cancelled'].indexOf(k) !== -1 ? 'status-' + k : 'status-other';
+  }
+  document.getElementById('logoMount').innerHTML = S.bigLogo('<nav class="subnav"><a href="index.html">HOME</a><a href="index.html#products">SHOP</a><a href="cart.html">CART</a></nav>');
+
+  if (!S.db.enabled) { list.innerHTML = '<p class="notice">The database is not connected yet. Fill in <code>js/config.js</code> to see saved orders.</p>'; return; }
+  // wait for the session check in db.js before deciding the visitor is signed out
+  var sess = await S.db.client.auth.getSession();
+  if (!(sess.data && sess.data.session)) {
+    list.innerHTML = '<p class="notice">Please <a class="gold" style="text-decoration:underline" href="signin.html?next=orders.html">sign in</a> to see your orders.</p>'; return;
+  }
+
+  var ticker = null;
+
+  // Coming back from GCash: ?gcash=success|cancelled&order=ID
+  var qs = new URLSearchParams(location.search), banner = '';
+  var retOrder = qs.get('order'), retState = qs.get('gcash');
+  if (retOrder && retState) {
+    try { history.replaceState(null, '', 'orders.html'); } catch (e) {}
+    if (retState === 'success') {
+      var vr = null;
+      for (var n = 0; n < 4; n++) {                       // the confirmation can take a few seconds to arrive
+        vr = await S.db.verifyGcash(retOrder);
+        if (vr.status === 'paid') break;
+        await new Promise(function (ok) { setTimeout(ok, 2000); });
+      }
+      banner = vr && vr.status === 'paid'
+        ? '<div class="pay-note"><b>Payment received.</b> Thank you! Order #' + esc(retOrder) + ' is paid by GCash.</div>'
+        : '<div class="pay-note warn"><b>We have not received the GCash confirmation yet.</b> Order #' + esc(retOrder) + ' will turn to PAID as soon as it arrives — refresh in a minute. If you were charged, you do not need to pay again.</div>';
+    } else {
+      banner = '<div class="pay-note warn">GCash payment for order #' + esc(retOrder) + ' was not completed. Press <b>Pay with GCash</b> below to try again.</div>';
+    }
+  }
+  function leftText(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60), r = s % 60;
+    return '<b>' + (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r + '</b> left to cancel';
+  }
+  var CLOSED = '<div class="cancel-note">The 10-minute cancellation window has passed, so this order can no longer be cancelled.</div>';
+
+  // Runs every second: updates the countdown and removes the Cancel button the moment 10 minutes are up
+  function tick() {
+    var rows = list.querySelectorAll('.cancel-row'), now = Date.now();
+    [].forEach.call(rows, function (row) {
+      var left = WINDOW_MS - (now - Number(row.dataset.t));
+      if (left <= 0) row.outerHTML = CLOSED;
+      else row.querySelector('.left').innerHTML = leftText(left);
+    });
+    if (!list.querySelector('.cancel-row') && ticker) { clearInterval(ticker); ticker = null; }
+  }
+
+  async function load() {
+    var r = await S.db.myOrders();
+    if (r.error) { list.innerHTML = '<p class="form-msg error">' + esc(r.error) + '</p>'; return; }
+    if (!r.data.length) { list.innerHTML = '<p class="notice">No orders yet. <a class="gold" style="text-decoration:underline" href="index.html#products">Start shopping</a></p>'; return; }
+    var now = Date.now();
+    list.innerHTML = banner + r.data.map(function (o) {
+      var items = (o.order_items || []).map(function (i) {
+        var v = i.product_variants || {}, p = v.products || {};
+        return '<li>' + i.quantity + ' × ' + esc(p.name || 'Item') + (v.color ? ' — ' + esc(v.color) + ', ' + esc(v.size) : '') + ' · ' + peso(i.unit_price) + '</li>';
+      }).join('');
+      var created = new Date(o.created_at).getTime(), age = now - created;
+      var isFinal = FINAL.indexOf(String(o.status).toLowerCase()) !== -1;
+      var cancelArea = '';
+      if (!isFinal && age < WINDOW_MS) {
+        cancelArea = '<div class="cancel-row" data-id="' + esc(o.id) + '" data-t="' + created + '">' +
+          '<button class="btn btn-outline btn-sm" type="button" data-cancel>Cancel order</button>' +
+          '<span class="left">' + leftText(WINDOW_MS - age) + '</span></div>';
+      } else if (!isFinal) {
+        cancelArea = CLOSED;
+      }
+      var payArea = '';
+      if (o.payment_method === 'gcash') {
+        if (o.status === 'pending') payArea = '<div class="pay-note warn">Waiting for GCash payment. <br><button class="btn btn-gold btn-sm" type="button" data-pay="' + esc(o.id) + '">Pay with GCash</button></div>';
+        else if (o.status !== 'cancelled') payArea = '<div style="margin-top:8px"><span class="gcash-tag">GCash</span> <span style="color:var(--muted);font-size:12px">Paid</span></div>';
+        if (o.status === 'paid' && age < WINDOW_MS) cancelArea = '<div class="cancel-note">Paid by GCash — to cancel and get a refund, please message us.</div>';
+      }
+      return '<div class="order-card"><header><strong>Order #' + esc(o.id) + '</strong><span class="status status-badge ' + statusClass(o.status) + '">' + esc(o.status) + '</span></header>' +
+        '<div style="color:var(--muted);font-size:12px;margin-bottom:8px">' + esc(new Date(o.created_at).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })) + '</div>' +
+        '<ul>' + items + '</ul><div style="margin-top:8px"><strong>Total ' + peso(o.total) + '</strong>' +
+        (Number(o.discount) ? ' <span style="color:var(--muted)">(' + peso(o.discount) + ' off)</span>' : '') + '</div>' + payArea + cancelArea + '</div>';
+    }).join('');
+    if (ticker) clearInterval(ticker);
+    ticker = list.querySelector('.cancel-row') ? setInterval(tick, 1000) : null;
+  }
+
+  // Cancel button: the database makes the final decision (owner, status and the 10-minute limit are checked there too)
+  list.addEventListener('click', async function (e) {
+    var pay = e.target.closest('button[data-pay]');
+    if (pay) {
+      pay.disabled = true; pay.textContent = 'Opening GCash…';
+      var g = await S.db.startGcash(pay.dataset.pay);
+      if (g.checkout_url) { window.location.href = g.checkout_url; return; }
+      S.toast(g.error || (g.status === 'paid' ? 'This order is already paid.' : 'Could not open GCash'));
+      await load(); return;
+    }
+    var btn = e.target.closest('button[data-cancel]'); if (!btn) return;
+    var row = btn.closest('.cancel-row');
+    if (WINDOW_MS - (Date.now() - Number(row.dataset.t)) <= 0) { tick(); return; }
+    if (!window.confirm('Cancel this order? This cannot be undone.')) return;
+    btn.disabled = true; btn.textContent = 'Cancelling…';
+    var res = await S.db.client.rpc('cancel_order', { p_order_id: String(row.dataset.id) });
+    if (res.error) {
+      S.toast(res.error.message || 'Could not cancel this order');
+      await load();                       // refresh so the card shows the real status
+      return;
+    }
+    S.toast('Order cancelled');
+    await load();
+  });
+
+  await load();
+})();
+</script>
+</body>
+</html>

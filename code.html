@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var t;try{t=localStorage.getItem("stratosTheme")}catch(e){}if(!t)t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)})()</script>
+<title>Enter Code — Stratos Clothing</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="auth">
+  <a href="index.html" class="big-mark" aria-label="Back to home">S<sup>✦</sup></a>
+  <h1>Enter Code</h1>
+  <p class="lead" id="lead">A verification code was sent to your email.</p>
+  <div class="code-boxes" id="boxes"></div>
+  <p class="form-msg error" id="err" role="alert"></p>
+  <button class="link-btn" id="back">Use a different email</button>
+  <a class="foot" href="privacy.html">Privacy policy</a>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/main.js"></script>
+<script src="js/db.js"></script>
+<script>
+(function () {
+  var email = new URLSearchParams(location.search).get('email');
+  if (!email) { location.replace('signin.html'); return; }
+  document.getElementById('lead').textContent = 'A verification code was sent to ' + email + '.';
+  var wrap = document.getElementById('boxes'), inputs = [];
+  for (var i = 0; i < 6; i++) {
+    var inp = document.createElement('input');
+    inp.maxLength = 1; inp.inputMode = 'numeric'; inp.setAttribute('aria-label', 'Digit ' + (i + 1));
+    wrap.appendChild(inp); inputs.push(inp);
+  }
+  inputs[0].focus();
+  var busy = false, errEl = document.getElementById('err');
+  async function submit() {
+    var code = inputs.map(function (x) { return x.value; }).join('');
+    if (code.length < 6 || busy) return;
+    busy = true; errEl.textContent = '';
+    // Real check when Supabase is configured; without config.js filled in, any 6 digits work (demo).
+    var r = await Stratos.db.verifyCode(email, code);
+    if (r.error) {
+      errEl.textContent = r.error; busy = false;
+      inputs.forEach(function (x) { x.value = ''; }); inputs[0].focus(); return;
+    }
+    Stratos.setUser(email);
+    var nx = new URLSearchParams(location.search).get('next');
+    location.href = /^[a-z]+\.html$/.test(nx || '') ? nx : 'index.html';
+  }
+  inputs.forEach(function (el, i) {
+    el.addEventListener('input', function () {
+      el.value = el.value.replace(/\D/g, '');
+      if (el.value && i < 5) inputs[i + 1].focus();
+      submit();
+    });
+    el.addEventListener('keydown', function (e) { if (e.key === 'Backspace' && !el.value && i > 0) inputs[i - 1].focus(); });
+    el.addEventListener('paste', function (e) {
+      var t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+      if (!t) return; e.preventDefault();
+      t.split('').forEach(function (ch, k) { inputs[k].value = ch; }); submit();
+    });
+  });
+  document.getElementById('back').onclick = function () { location.href = 'signin.html'; };
+})();
+</script>
+</body>
+</html>

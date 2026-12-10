@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var t;try{t=localStorage.getItem("stratosTheme")}catch(e){}if(!t)t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)})()</script>
+<title>Size Chart — Stratos Clothing</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page">
+  <main>
+    <div id="logoMount"></div>
+    <h1 class="sc-title" id="title"></h1>
+    <div class="sc-grid" id="grid"></div>
+  </main>
+  <div id="footer"></div>
+</div>
+<script src="js/main.js"></script>
+<script>
+(function () {
+  var S = window.Stratos, cat = new URLSearchParams(location.search).get('c');
+  if (!S.CATALOG[cat]) cat = 'hoodie';
+  var d = S.CATALOG[cat], art = { hoodie: 'hoodie', tshirt: 'tee', shorts: 'shorts' }[cat];
+  document.title = d.name + ' Size Chart — Stratos Clothing';
+
+  document.getElementById('logoMount').innerHTML = S.bigLogo(
+    '<nav class="subnav"><a href="shop.html?c=' + cat + '">' + d.name.toUpperCase().replace('-', '') + '</a><a href="sizechart.html?c=' + cat + '">SIZE CHART</a></nav>');
+  document.getElementById('title').textContent = d.title;
+
+  var heads = cat === 'shorts' ? ['SIZE', 'WAIST', 'INSEAM', 'HEM'] : ['SIZE', 'WIDTH', 'LENGTH', 'SLEEVE'];
+  var rows = d.chart.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('');
+  var table = '<table class="chart"><thead><tr>' + heads.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table>';
+
+  document.getElementById('grid').innerHTML =
+    '<div class="sc-card"><div class="pic">' + S.Art[art]('#111', '#fff') + '</div><div><h3>' + d.chartTitle + '</h3>' + table + '<p style="font-size:8px;color:#666;margin-top:6px">All measurements in inches.</p></div></div>' +
+    '<div class="sc-text"><p>' + d.about + '</p><h4>Key Specifications:</h4><ul>' +
+    d.specs.map(function (s) { return '<li>' + s + '</li>'; }).join('') +
+    '</ul><h4>How We Measure:</h4><ul>' + d.measure.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ul></div>';
+})();
+</script>
+</body>
+</html>

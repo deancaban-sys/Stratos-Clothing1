@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<script>(function(){var t;try{t=localStorage.getItem("stratosTheme")}catch(e){}if(!t)t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)})()</script>
+<title>Admin — Stratos Clothing</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.adm-wrap{width:min(1100px,94%);margin:24px auto 0}
+.adm-box{background:var(--card);border:1px solid var(--card-border);border-radius:8px;padding:26px;text-align:center;max-width:520px;margin:30px auto}
+.adm-box code{background:var(--input-bg);padding:1px 6px;border-radius:4px}
+.adm-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.adm-head h1{font-family:var(--serif);font-size:24px}
+.adm-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.adm-stat{background:var(--card);border:1px solid var(--card-border);border-radius:8px;padding:14px 16px}
+.adm-stat small{display:block;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.adm-stat strong{display:block;font-family:var(--serif);font-size:20px;color:var(--gold);margin-top:4px}
+.adm-stat span{font-size:11px;color:var(--muted)}
+.adm-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
+.adm-tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:10px 14px;font-size:13px;font-weight:600}
+.adm-tabs button.on{color:var(--gold);border-color:var(--gold)}
+.adm-tabs .badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:var(--on-gold);font-size:10px;text-align:center;margin-left:4px}
+.adm-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.adm-tools input,.adm-tools select,.adm-status,.adm-card input[type=number]{background:var(--input-bg);color:var(--text);border:1px solid var(--card-border);border-radius:4px;padding:7px 9px;font:inherit;font-size:12px}
+.adm-tools input{flex:1;min-width:180px}
+.adm-status{font-weight:600}
+.adm-meta{color:var(--muted);font-size:12px;margin-bottom:8px}
+.adm-cust{font-size:12px;margin-bottom:8px;color:var(--soft)}
+.adm-cust a{color:var(--gold);text-decoration:underline}
+.adm-tot{margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.adm-tot strong{color:var(--text);font-size:13px}
+.adm-card{background:var(--card);border:1px solid var(--card-border);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.adm-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.adm-row h3{font-family:var(--serif);font-size:15px;margin-right:auto}
+.adm-row label{font-size:12px;color:var(--soft);display:flex;gap:6px;align-items:center}
+.adm-scroll{overflow-x:auto}
+table.adm-table{border-collapse:collapse;font-size:12px;min-width:100%}
+.adm-table th,.adm-table td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+.adm-table th:first-child,.adm-table td:first-child{text-align:left}
+.adm-table input.stk{width:62px;text-align:center}
+.adm-table input.low{border-color:#e0a030}
+.adm-table input.out{border-color:#e57373;color:#e57373}
+.adm-msg{background:var(--card);border:1px solid var(--card-border);border-radius:8px;padding:12px 16px;margin-bottom:10px;font-size:13px}
+.adm-msg.unread{border-left:3px solid var(--gold)}
+.adm-msg header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.adm-msg p{white-space:pre-wrap;color:var(--soft);font-size:12px;margin-bottom:8px}
+.adm-msg .acts{display:flex;gap:8px;flex-wrap:wrap}
+.adm-empty{color:var(--muted);font-size:13px;padding:20px 0}
+@media(max-width:860px){.adm-stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="page">
+  <main>
+    <div id="logoMount"></div>
+    <div class="adm-wrap" id="app"><div class="adm-box"><p class="notice" style="margin:0">Loading…</p></div></div>
+  </main>
+  <div id="footer"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/main.js"></script>
+<script src="js/db.js"></script>
+<script>
+(async function () {
+  var S = window.Stratos, db = S.db, app = document.getElementById('app');
+  var STATUSES = ['pending', 'paid', 'shipped', 'delivered', 'cancelled'];
+  var SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL'];
+  var state = { orders: [], products: [], messages: [], err: {} };
+
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function peso(n) { return '₱' + Number(n || 0).toLocaleString('en-PH', { maximumFractionDigits: 2 }); }
+  function when(d) { return new Date(d).toLocaleString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+  function $(id) { return document.getElementById(id); }
+  function box(html) { app.innerHTML = '<div class="adm-box">' + html + '</div>'; }
+
+  document.getElementById('logoMount').innerHTML = S.bigLogo('<nav class="subnav"><a href="index.html">HOME</a><a href="admin.html">ADMIN</a></nav>');
+
+  /* ---------- Access checks (the database enforces these too) ---------- */
+  if (!db || !db.enabled) { box('<h1>Database not connected</h1><p class="notice">Fill in <code>js/config.js</code> first.</p>'); return; }
+  var c = db.client;
+  var ses = await c.auth.getSession();
+  if (!(ses.data && ses.data.session)) {
+    box('<h1>Admin sign in</h1><p class="notice">Please sign in with an admin email.</p><a class="btn btn-gold btn-sm" href="signin.html?next=admin.html">Sign in</a>');
+    return;
+  }
+  var email = ses.data.session.user.email;
+  var chk = await c.rpc('is_admin');
+  if (chk.error) { box('<h1>Admin setup not finished</h1><p class="notice">Run <code>database/admin.sql</code> in the Supabase SQL Editor, then refresh.</p><p class="form-msg error">' + esc(chk.error.message) + '</p>'); return; }
+  if (!chk.data) { box('<h1>No admin access</h1><p class="notice">You are signed in as <strong>' + esc(email) + '</strong>, which is not on the admin list.</p><a class="btn btn-outline btn-sm" href="index.html">Back to shop</a>'); return; }
+
+  /* ---------- Page skeleton ---------- */
+  app.innerHTML =
+    '<div class="adm-head"><div><h1>Admin</h1><p class="notice" style="margin:0">Signed in as ' + esc(email) + '</p></div>' +
+    '<button class="btn btn-outline btn-sm" id="refresh" type="button">Refresh</button></div>' +
+    '<div class="adm-stats" id="stats"></div>' +
+    '<div class="adm-tabs"><button class="on" data-t="orders" type="button">Orders</button><button data-t="inventory" type="button">Inventory</button>' +
+    '<button data-t="messages" type="button">Messages <span class="badge" id="unread" style="display:none"></span></button></div>' +
+    '<section id="tab-orders"><div class="adm-tools"><input id="oq" placeholder="Search order #, name, email or phone"><select id="of"><option value="">All statuses</option>' +
+    STATUSES.map(function (s) { return '<option value="' + s + '">' + s + '</option>'; }).join('') + '</select></div><div id="olist"></div></section>' +
+    '<section id="tab-inventory" style="display:none"><p class="notice">Change a number and click outside the box to save. Orange = 5 or fewer left, red = sold out.</p><div id="ilist"></div></section>' +
+    '<section id="tab-messages" style="display:none"><div id="mlist"></div></section>';
+
+  /* ---------- Load data ---------- */
+  async function load() {
+    var res = await Promise.all([
+      c.rpc('admin_orders'),
+      c.from('products').select('id,slug,name,price,active,product_variants(id,color,size,stock)').order('id'),
+      c.from('contact_messages').select('*').order('created_at', { ascending: false }).limit(200)
+    ]);
+    state.err = { orders: res[0].error, inventory: res[1].error, messages: res[2].error };
+    if (!res[0].error) state.orders = res[0].data || [];
+    if (!res[1].error) state.products = res[1].data || [];
+    if (!res[2].error) state.messages = res[2].data || [];
+    renderAll();
+  }
+  function renderAll() {
+    renderStats(); renderOrders(); renderInventory(); renderMessages();
+  }
+
+  /* ---------- Stats ---------- */
+  function renderStats() {
+    var now = new Date(), live = state.orders.filter(function (o) { return o.status !== 'cancelled'; });
+    var today = live.filter(function (o) { return new Date(o.created_at).toDateString() === now.toDateString(); });
+    var month = live.filter(function (o) { var d = new Date(o.created_at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+    var sum = function (a) { return a.reduce(function (n, o) { return n + Number(o.total); }, 0); };
+    var pending = state.orders.filter(function (o) { return o.status === 'pending'; }).length;
+    var low = 0; state.products.forEach(function (p) { if (p.active) p.product_variants.forEach(function (v) { if (v.stock <= 5) low++; }); });
+    $('stats').innerHTML =
+      '<div class="adm-stat"><small>Today</small><strong>' + peso(sum(today)) + '</strong><span>' + today.length + ' order(s)</span></div>' +
+      '<div class="adm-stat"><small>This month</small><strong>' + peso(sum(month)) + '</strong><span>' + month.length + ' order(s), excl. cancelled</span></div>' +
+      '<div class="adm-stat"><small>Pending orders</small><strong>' + pending + '</strong><span>waiting to be handled</span></div>' +
+      '<div class="adm-stat"><small>Low / sold-out items</small><strong>' + low + '</strong><span>5 or fewer in stock</span></div>';
+  }
+
+  /* ---------- Orders ---------- */
+  function renderOrders() {
+    var q = $('oq').value.trim().toLowerCase(), f = $('of').value;
+    var list = state.orders.filter(function (o) {
+      if (f && o.status !== f) return false;
+      if (!q) return true;
+      return [o.id, o.ship_name, o.customer_email, o.ship_phone].join(' ').toLowerCase().indexOf(q) > -1;
+    });
+    if (state.err.orders) { $('olist').innerHTML = '<p class="form-msg error">' + esc(state.err.orders.message) + '</p>'; return; }
+    if (!list.length) { $('olist').innerHTML = '<p class="adm-empty">No orders found.</p>'; return; }
+    $('olist').innerHTML = list.map(function (o) {
+      var items = (o.items || []).map(function (i) {
+        return '<li>' + i.quantity + ' × ' + esc(i.name) + ' — ' + esc(i.color) + ', ' + esc(i.size) + ' · ' + peso(i.unit_price) + '</li>';
+      }).join('');
+      var opts = STATUSES.map(function (s) { return '<option value="' + s + '"' + (s === o.status ? ' selected' : '') + '>' + s + '</option>'; }).join('');
+      var tel = String(o.ship_phone || '').replace(/[^0-9+]/g, '');
+      return '<div class="order-card"><header><strong>Order #' + esc(o.id) + '</strong>' +
+        '<select class="adm-status" data-oid="' + esc(o.id) + '" data-cur="' + esc(o.status) + '" aria-label="Order status">' + opts + '</select></header>' +
+        '<div class="adm-meta">' + esc(when(o.created_at)) + ' · ' + (o.payment_method === 'cod' ? 'Cash on delivery' : o.payment_method === 'gcash' ? 'GCash' + (o.status === 'pending' ? ' — AWAITING PAYMENT' : o.paid_at ? ' — paid ' + esc(when(o.paid_at)) : '') + (o.payment_ref ? ' · ' + esc(o.payment_ref) : '') : esc(o.payment_method)) + '</div>' +
+        (o.payment_note ? '<div class="form-msg error" style="margin:6px 0">⚠ ' + esc(o.payment_note) + '</div>' : '') +
+        '<div class="adm-cust"><strong>' + esc(o.ship_name || '—') + '</strong>' +
+        (tel ? ' · <a href="tel:' + esc(tel) + '">' + esc(o.ship_phone) + '</a>' : '') +
+        (o.customer_email ? ' · <a href="mailto:' + esc(o.customer_email) + '">' + esc(o.customer_email) + '</a>' : '') +
+        '<br>' + esc(o.ship_address || '') + (o.ship_city ? ', ' + esc(o.ship_city) : '') + '</div>' +
+        '<ul>' + items + '</ul>' +
+        '<div class="adm-tot"><span>Subtotal ' + peso(o.subtotal) + '</span>' +
+        (Number(o.discount) ? '<span>Discount −' + peso(o.discount) + '</span>' : '') +
+        '<strong>Total ' + peso(o.total) + '</strong></div></div>';
+    }).join('');
+  }
+  $('oq').addEventListener('input', renderOrders);
+  $('of').addEventListener('change', renderOrders);
+  $('olist').addEventListener('change', async function (e) {
+    var sel = e.target.closest('select[data-oid]'); if (!sel) return;
+    var id = sel.dataset.oid, next = sel.value, cur = sel.dataset.cur;
+    if (next === cur) return;
+    if (next === 'cancelled' && !confirm('Cancel order #' + id + '? The items will be returned to stock. This cannot be undone.')) { sel.value = cur; return; }
+    sel.disabled = true;
+    var r = await c.rpc('admin_set_order_status', { p_order_id: Number(id), p_status: next });
+    if (r.error) { S.toast(r.error.message); sel.value = cur; sel.disabled = false; return; }
+    S.toast('Order #' + id + ' is now ' + next);
+    await load();
+  });
+
+  /* ---------- Inventory ---------- */
+  function sizeRank(s) { var i = SIZE_ORDER.indexOf(s); return i < 0 ? 99 : i; }
+  function stockClass(n) { return n <= 0 ? 'stk out' : n <= 5 ? 'stk low' : 'stk'; }
+  function renderInventory() {
+    if (state.err.inventory) { $('ilist').innerHTML = '<p class="form-msg error">' + esc(state.err.inventory.message) + '</p>'; return; }
+    if (!state.products.length) { $('ilist').innerHTML = '<p class="adm-empty">No products found.</p>'; return; }
+    $('ilist').innerHTML = state.products.map(function (p) {
+      var sizes = [], colors = [];
+      p.product_variants.forEach(function (v) { if (sizes.indexOf(v.size) < 0) sizes.push(v.size); if (colors.indexOf(v.color) < 0) colors.push(v.color); });
+      sizes.sort(function (a, b) { return sizeRank(a) - sizeRank(b); });
+      var rows = colors.map(function (col) {
+        return '<tr><td>' + esc(col) + '</td>' + sizes.map(function (s) {
+          var v = p.product_variants.filter(function (x) { return x.color === col && x.size === s; })[0];
+          return v ? '<td><input class="' + stockClass(v.stock) + '" type="number" min="0" step="1" data-vid="' + v.id + '" data-orig="' + v.stock + '" value="' + v.stock + '" aria-label="' + esc(col + ' ' + s + ' stock') + '"></td>' : '<td>—</td>';
+        }).join('') + '</tr>';
+      }).join('');
+      return '<div class="adm-card"><div class="adm-row"><h3>' + esc(p.name) + '</h3>' +
+        '<label>Price ₱ <input type="number" min="0" step="1" value="' + esc(p.price) + '" id="price-' + p.id + '"></label>' +
+        '<button class="btn btn-gold btn-sm" type="button" data-act="price" data-pid="' + p.id + '">Save price</button>' +
+        '<label><input type="checkbox" data-act="active" data-pid="' + p.id + '"' + (p.active ? ' checked' : '') + '> Visible in shop</label></div>' +
+        '<div class="adm-scroll"><table class="adm-table"><thead><tr><th>Color</th>' + sizes.map(function (s) { return '<th>' + esc(s) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+    }).join('');
+  }
+  $('ilist').addEventListener('change', async function (e) {
+    var el = e.target;
+    if (el.classList.contains('stk')) {
+      var n = Number(el.value), orig = el.dataset.orig;
+      if (!Number.isInteger(n) || n < 0) { S.toast('Enter a whole number, 0 or more'); el.value = orig; return; }
+      if (String(n) === orig) return;
+      var r = await c.from('product_variants').update({ stock: n }).eq('id', Number(el.dataset.vid)).select('id,stock');
+      if (r.error || !r.data || r.data.length !== 1) { S.toast(r.error ? r.error.message : 'Not saved (no permission)'); el.value = orig; return; }
+      el.dataset.orig = String(n); el.className = stockClass(n);
+      state.products.forEach(function (p) { p.product_variants.forEach(function (v) { if (v.id === Number(el.dataset.vid)) v.stock = n; }); });
+      renderStats(); S.toast('Stock saved');
+    } else if (el.dataset.act === 'active') {
+      var r2 = await c.from('products').update({ active: el.checked }).eq('id', Number(el.dataset.pid)).select('id,active');
+      if (r2.error || !r2.data || r2.data.length !== 1) { S.toast(r2.error ? r2.error.message : 'Not saved (no permission)'); el.checked = !el.checked; return; }
+      state.products.forEach(function (p) { if (p.id === Number(el.dataset.pid)) p.active = el.checked; });
+      renderStats(); S.toast(el.checked ? 'Product is visible in the shop' : 'Product hidden from the shop');
+    }
+  });
+  $('ilist').addEventListener('click', async function (e) {
+    var b = e.target.closest('button[data-act="price"]'); if (!b) return;
+    var pid = Number(b.dataset.pid), input = $('price-' + pid), price = Number(input.value);
+    if (!(price >= 0) || input.value === '') { S.toast('Enter a valid price'); return; }
+    b.disabled = true;
+    var r = await c.from('products').update({ price: price }).eq('id', pid).select('id,price');
+    b.disabled = false;
+    if (r.error || !r.data || r.data.length !== 1) { S.toast(r.error ? r.error.message : 'Not saved (no permission)'); return; }
+    S.toast('Price saved');
+  });
+
+  /* ---------- Messages ---------- */
+  function renderMessages() {
+    var unread = state.messages.filter(function (m) { return !m.is_read; }).length;
+    var badge = $('unread'); badge.textContent = unread; badge.style.display = unread ? 'inline-block' : 'none';
+    if (state.err.messages) { $('mlist').innerHTML = '<p class="form-msg error">' + esc(state.err.messages.message) + '</p>'; return; }
+    if (!state.messages.length) { $('mlist').innerHTML = '<p class="adm-empty">No messages yet.</p>'; return; }
+    $('mlist').innerHTML = state.messages.map(function (m) {
+      var subj = encodeURIComponent('Re: your message to Stratos Clothing');
+      return '<div class="adm-msg' + (m.is_read ? '' : ' unread') + '"><header><strong>' + esc(m.first_name + ' ' + m.last_name) + '</strong>' +
+        '<span class="adm-meta" style="margin:0">' + esc(when(m.created_at)) + '</span></header>' +
+        '<div class="adm-meta"><a class="gold" style="text-decoration:underline" href="mailto:' + esc(m.email) + '?subject=' + subj + '">' + esc(m.email) + '</a></div>' +
+        '<p>' + esc(m.message) + '</p><div class="acts">' +
+        '<a class="btn btn-gold btn-sm" href="mailto:' + esc(m.email) + '?subject=' + subj + '">Reply</a>' +
+        '<button class="btn btn-outline btn-sm" type="button" data-act="read" data-mid="' + m.id + '">' + (m.is_read ? 'Mark unread' : 'Mark read') + '</button>' +
+        '<button class="btn btn-outline btn-sm" type="button" data-act="del" data-mid="' + m.id + '">Delete</button></div></div>';
+    }).join('');
+  }
+  $('mlist').addEventListener('click', async function (e) {
+    var b = e.target.closest('button[data-act]'); if (!b) return;
+    var id = Number(b.dataset.mid), m = state.messages.filter(function (x) { return x.id === id; })[0]; if (!m) return;
+    b.disabled = true;
+    if (b.dataset.act === 'read') {
+      var r = await c.from('contact_messages').update({ is_read: !m.is_read }).eq('id', id).select('id');
+      if (r.error || !r.data || r.data.length !== 1) { S.toast(r.error ? r.error.message : 'Not saved (no permission)'); b.disabled = false; return; }
+      m.is_read = !m.is_read;
+    } else {
+      if (!confirm('Delete this message permanently?')) { b.disabled = false; return; }
+      var r2 = await c.from('contact_messages').delete().eq('id', id).select('id');
+      if (r2.error || !r2.data || r2.data.length !== 1) { S.toast(r2.error ? r2.error.message : 'Not deleted (no permission)'); b.disabled = false; return; }
+      state.messages = state.messages.filter(function (x) { return x.id !== id; });
+    }
+    renderMessages();
+  });
+
+  /* ---------- Tabs + refresh ---------- */
+  [].forEach.call(document.querySelectorAll('.adm-tabs button'), function (b) {
+    b.onclick = function () {
+      [].forEach.call(document.querySelectorAll('.adm-tabs button'), function (x) { x.classList.toggle('on', x === b); });
+      ['orders', 'inventory', 'messages'].forEach(function (t) { $('tab-' + t).style.display = t === b.dataset.t ? 'block' : 'none'; });
+    };
+  });
+  $('refresh').onclick = async function () { this.disabled = true; await load(); this.disabled = false; S.toast('Refreshed'); };
+
+  await load();
+})();
+</script>
+</body>
+</html>
