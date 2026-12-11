@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var t;try{t=localStorage.getItem("stratosTheme")}catch(e){}if(!t)t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)})()</script>
+<title>Sign Up — Stratos Clothing</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .signup-form { display:flex; flex-direction:column; gap:12px; width:100%; max-width:420px; margin:0 auto; text-align:left; }
+  .signup-form label { font-size:.8rem; font-weight:600; opacity:.8; margin-bottom:-6px; }
+  .signup-form input, .signup-form select {
+    width:100%; padding:12px 14px; font:inherit; color:inherit; background:transparent;
+    border:1px solid currentColor; border-color:color-mix(in srgb, currentColor 30%, transparent);
+    border-radius:8px; box-sizing:border-box;
+  }
+  .signup-form select option { color:#111; }
+  .signup-form input:focus, .signup-form select:focus { outline:2px solid currentColor; outline-offset:1px; }
+  .signup-form .submit {
+    margin-top:6px; padding:14px; font:inherit; font-weight:700; cursor:pointer;
+    border:0; border-radius:8px; background:var(--gold); color:var(--on-gold);
+  }
+  .signup-form .submit:hover { background:var(--gold-light); }
+  .auth { justify-content:flex-start; padding-top:80px; padding-bottom:40px; }
+  .auth .foot { position:static; margin-top:24px; }
+  .signup-form .submit:disabled { opacity:.5; cursor:not-allowed; }
+  .signup-form .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:480px){ .signup-form .row { grid-template-columns:1fr; } }
+  .pw-wrap { position:relative; }
+  .pw-wrap button { position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:0; color:inherit; cursor:pointer; font-size:.75rem; opacity:.7; }
+  .pw-wrap input { padding-right:56px; }
+  .have { margin-top:14px; font-size:.9rem; }
+</style>
+</head>
+<body>
+<a class="back-btn" href="signin.html" aria-label="Back to sign in"><span aria-hidden="true">&larr;</span> Back to sign in</a>
+<main class="auth">
+  <a href="index.html" class="big-mark" aria-label="Back to home">S<sup>✦</sup></a>
+  <h1>Create Account</h1>
+  <p class="lead">Fill in your details to join Stratos.</p>
+
+  <form id="f" class="signup-form" novalidate>
+    <label for="username">Username</label>
+    <input id="username" type="text" placeholder="e.g. juan_delacruz" autocomplete="username" minlength="3" maxlength="20" required>
+
+    <label for="password">Password</label>
+    <div class="pw-wrap">
+      <input id="password" type="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required>
+      <button type="button" id="toggle" aria-label="Show password">Show</button>
+    </div>
+
+    <label for="name">Full name</label>
+    <input id="name" type="text" placeholder="Juan Dela Cruz" autocomplete="name" required>
+
+    <label for="email">Gmail</label>
+    <input id="email" type="email" placeholder="qweerty@gmail.com" autocomplete="email" required>
+
+    <div class="row">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="gender">Gender</label>
+        <select id="gender" required>
+          <option value="" selected disabled>Select…</option>
+          <option>Male</option>
+          <option>Female</option>
+          <option>Non-binary</option>
+          <option>Prefer not to say</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="phone">Phone number</label>
+        <input id="phone" type="tel" placeholder="+63 912 345 6789" autocomplete="tel" required>
+      </div>
+    </div>
+
+    <p class="form-msg error" id="err" role="alert"></p>
+    <button type="submit" class="submit"><span>Create Account</span></button>
+    <p class="tiny">By continuing, you agree to our <a href="terms.html">Terms of Service</a> and <a href="privacy.html">Privacy Policy</a>.</p>
+  </form>
+
+  <p class="have">Already have an account? <a href="signin.html">Sign in</a></p>
+  <a class="foot" href="privacy.html">Privacy policy</a>
+</main>
+
+<script src="js/accounts.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var err = $('err');
+
+  $('toggle').addEventListener('click', function () {
+    var p = $('password'), show = p.type === 'password';
+    p.type = show ? 'text' : 'password';
+    this.textContent = show ? 'Hide' : 'Show';
+  });
+
+  $('f').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var d = {
+      username: $('username').value.trim(),
+      password: $('password').value,
+      name: $('name').value.trim(),
+      email: $('email').value.trim(),
+      gender: $('gender').value,
+      phone: $('phone').value.trim()
+    };
+
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(d.username)) return err.textContent = 'Username must be 3–20 letters, numbers or underscores.';
+    if (d.password.length < 8) return err.textContent = 'Password must be at least 8 characters.';
+    if (d.name.length < 2) return err.textContent = 'Please enter your name.';
+    if (!/^[A-Za-z0-9._%+-]+@gmail\.com$/i.test(d.email)) return err.textContent = 'Please enter a valid Gmail address (ending in @gmail.com).';
+    if (!d.gender) return err.textContent = 'Please select a gender.';
+    if (!/^\+?[0-9\s\-()]{7,18}$/.test(d.phone) || d.phone.replace(/\D/g, '').length < 7) return err.textContent = 'Please enter a valid phone number.';
+
+    err.textContent = '';
+    var btn = e.target.querySelector('.submit'); btn.disabled = true;
+    var r = await StratosAccounts.signUp(d);
+    if (r.error) { err.textContent = r.error; btn.disabled = false; return; }
+
+    // Account created -> go straight to Sign In with the username filled in
+    location.href = 'signin.html?registered=1&username=' + encodeURIComponent(d.username.toLowerCase());
+  });
+})();
+</script>
+</body>
+</html>
